@@ -119,6 +119,7 @@ export interface CliParserOptions {
   commandExample: string,
   commandExamples: Array<string>,
   allowUnknown: boolean,
+  stopParsingUponFirstValue?: boolean,
   useJSONEnv: boolean
 }
 
@@ -285,6 +286,11 @@ export class CliParser<T extends Array<ElemType<any>>> {
 
       if ('allowUnknown' in this.parserOpts) {
         assert([undefined, true, false].includes(this.parserOpts.allowUnknown), '"allowUnknown" option must be a boolean.');
+      }
+
+      if (this.parserOpts.stopParsingUponFirstValue !== undefined) {
+        assert.strictEqual(typeof this.parserOpts.stopParsingUponFirstValue, 'boolean',
+          '"stopParsingUponFirstValue" option must be a boolean.');
       }
 
       this.allowUnknown = this.parserOpts.allowUnknown || false;
@@ -513,6 +519,13 @@ export class CliParser<T extends Array<ElemType<any>>> {
       }
 
       if (!arg.startsWith('-')) {
+        if (this.parserOpts.stopParsingUponFirstValue) {
+          // Forward the entire tail without interpreting a child command's flags.
+          for (const value of args.slice(i)) {
+            values.push(value);
+          }
+          break;
+        }
         values.push(arg);
         prev = null;
         continue;
